@@ -57,6 +57,15 @@
       return true;
     }
 
+    const lienLouer = section.querySelector('[data-plan-louer]');
+    const louer = (() => {
+      if (!lienLouer) return null;
+      const url = new URL(lienLouer.getAttribute('href') || '/', location.href);
+      url.searchParams.set('objet', 'location');
+      url.hash ||= 'contact';
+      return { nom: lienLouer.textContent.trim(), logo: '', url: url.pathname + url.search + url.hash };
+    })();
+
     const cibleSlug = document.querySelector('[data-plan-cible]')?.textContent.trim() ?? '';
     const cible = cibleSlug ? enseignes.find(({ fiche }) => fiche === cibleSlug) : null;
     let epingle = null;
@@ -111,6 +120,25 @@
       svg.prepend(defs);
     };
 
+    const ecouter = (interactif, forme, sujet) => {
+      interactif.addEventListener('mouseenter', () => montrerBulle(forme, sujet));
+      interactif.addEventListener('focus', () => montrerBulle(forme, sujet));
+      interactif.addEventListener('mouseleave', masquerBulle);
+      interactif.addEventListener('blur', masquerBulle);
+    };
+
+    const lier = (forme, url, etiquette) => {
+      const lien = document.createElementNS(NS, 'a');
+      lien.setAttribute('href', url);
+      lien.setAttributeNS(XLINK, 'xlink:href', url);
+      lien.setAttribute('aria-label', etiquette);
+      forme.replaceWith(lien);
+      lien.append(forme);
+      return lien;
+    };
+
+    const parFiche = new Map(enseignes.filter(({ fiche }) => fiche).map((enseigne) => [enseigne.fiche, enseigne]));
+
     const poser = (texte, niveau) => {
       hote.innerHTML = texte;
       const svg = hote.querySelector('svg');
@@ -129,32 +157,28 @@
 
       for (const forme of svg.querySelectorAll('[data-emplacement]')) {
         const code = forme.getAttribute('data-emplacement');
-        const enseigne = parCode.get(code);
-        if (!enseigne) continue;
+        const enseigne = parCode.get(code) ?? parFiche.get(forme.getAttribute('data-fiche') ?? '');
+        if (!enseigne) {
+          if (louer && !forme.closest('a')) ecouter(lier(forme, louer.url, louer.nom), forme, louer);
+          continue;
+        }
 
         orphelines.delete(code);
         forme.setAttribute('data-enseigne', enseigne.nom);
 
         let interactif = forme;
-        if (enseigne.fiche && enseigne !== cible) {
-          const url = BASE_FICHE + enseigne.fiche;
-          const lien = document.createElementNS(NS, 'a');
-          lien.setAttribute('href', url);
-          lien.setAttributeNS(XLINK, 'xlink:href', url);
-          lien.setAttribute('aria-label', `${enseigne.nom}, niveau ${niveau.court}`);
-          forme.replaceWith(lien);
-          lien.append(forme);
-          interactif = lien;
+        const dejaLie = forme.closest('a');
+        if (dejaLie) {
+          interactif = dejaLie;
+        } else if (enseigne.fiche && enseigne !== cible) {
+          interactif = lier(forme, BASE_FICHE + enseigne.fiche, `${enseigne.nom}, niveau ${niveau.court}`);
         } else {
           forme.setAttribute('tabindex', '0');
           forme.setAttribute('role', 'img');
           forme.setAttribute('aria-label', enseigne.nom);
         }
 
-        interactif.addEventListener('mouseenter', () => montrerBulle(forme, enseigne));
-        interactif.addEventListener('focus', () => montrerBulle(forme, enseigne));
-        interactif.addEventListener('mouseleave', masquerBulle);
-        interactif.addEventListener('blur', masquerBulle);
+        ecouter(interactif, forme, enseigne);
 
         if (enseigne === cible) {
           forme.classList.add('is-cible');
