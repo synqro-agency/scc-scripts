@@ -8,6 +8,23 @@
   const numeroJour = (d) => d.getDay() || 7;
   const libelle = (d) => `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;
 
+  const NOMS = [
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin',
+    'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre',
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+  ];
+
+  const aplatir = (texte) => texte.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+
+  const rangMois = (nom) => {
+    const exact = NOMS.indexOf(nom);
+    if (exact >= 0) return exact % 12;
+    const rangs = new Set();
+    NOMS.forEach((mois, index) => { if (mois.startsWith(nom)) rangs.add(index % 12); });
+    return rangs.size === 1 ? [...rangs][0] : -1;
+  };
+
   const lireDate = (texte) => {
     const txt = (texte ?? '').trim();
     if (!txt) return null;
@@ -17,6 +34,14 @@
 
     const fr = txt.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
     if (fr) return new Date(+fr[3], +fr[2] - 1, +fr[1]);
+
+    const plat = aplatir(txt);
+    const nomme = plat.match(/(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})/) ?? plat.match(/([a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})/);
+    if (nomme) {
+      const premierEstJour = /^\d/.test(nomme[1]);
+      const rang = rangMois(premierEstJour ? nomme[2] : nomme[1]);
+      if (rang >= 0) return new Date(+nomme[3], rang, +(premierEstJour ? nomme[1] : nomme[2]));
+    }
 
     const d = new Date(txt);
     return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
