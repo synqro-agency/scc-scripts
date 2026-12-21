@@ -82,6 +82,7 @@
       const cible = item.querySelector('[data-date]');
       if (!cible) continue;
       ecrire(cible, surLaCarte(...bornes(item), aujourdhui), brutDe(item, 'debut'));
+      item.querySelectorAll('[data-d]').forEach((champ) => champ.remove());
     }
   };
 

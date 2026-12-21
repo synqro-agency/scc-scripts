@@ -12,8 +12,16 @@
     tete.setAttribute('tabindex', '0');
     tete.setAttribute('aria-expanded', 'false');
 
+    const interieur = corps.querySelector('.service-body-inner');
+    const reserve = document.createDocumentFragment();
+    if (interieur) reserve.append(...interieur.childNodes);
+
     const basculer = () => {
       const suivant = !item.classList.contains('is-open');
+      if (suivant && interieur && reserve.childNodes.length) {
+        interieur.append(reserve);
+        corps.getBoundingClientRect();
+      }
       item.classList.toggle('is-open', suivant);
       tete.setAttribute('aria-expanded', String(suivant));
     };

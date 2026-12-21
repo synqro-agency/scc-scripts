@@ -108,7 +108,8 @@
   let enseignes = null;
 
   const lireEnseignes = () => {
-    const source = document.querySelector('[data-enseignes-source]');
+    const hote = document.querySelector('[data-enseignes-source]');
+    const source = hote?.content ?? hote;
     if (!source) return [];
     return [...source.querySelectorAll('.w-dyn-item')].map((el) => {
       const champTexte = (nom) => el.querySelector(`[data-s="${nom}"]`)?.textContent.trim() ?? '';
@@ -251,7 +252,8 @@
   let minuterie = null;
 
   const demarrerBadge = () => {
-    const source = document.querySelector('[data-horaires-source]');
+    const hote = document.querySelector('[data-horaires-source]');
+    const source = hote?.content ?? hote;
     if (!source) return false;
 
     const lire = (selecteur, racine = source) => racine.querySelector(selecteur)?.textContent.trim() ?? '';
@@ -316,4 +318,84 @@
   };
 
   if (!demarrerBadge()) document.addEventListener('DOMContentLoaded', demarrerBadge, { once: true });
+})();
+
+(() => {
+  if ((window.scc ??= {}).paresse) return;
+  window.scc.paresse = true;
+
+  const MARGE = 600;
+  const TROP_VITE = 3;
+  const REPOS = 120;
+  const reseau = navigator.connection?.effectiveType ?? '4g';
+  const DEJA_DEMANDE = reseau === '4g' ? 1300 : 2600;
+
+  let position = scrollY;
+  let instant = performance.now();
+  let vitesse = 0;
+  addEventListener('scroll', () => {
+    const maintenant = performance.now();
+    const ecart = maintenant - instant;
+    if (ecart < 16) return;
+    vitesse = Math.abs(scrollY - position) / ecart;
+    position = scrollY;
+    instant = maintenant;
+  }, { passive: true });
+
+  const enSurvol = () => performance.now() - instant < REPOS && vitesse > TROP_VITE;
+
+  const proches = new Map();
+  let minuterie = 0;
+
+  const servir = () => {
+    minuterie = 0;
+    if (enSurvol()) {
+      minuterie = setTimeout(servir, REPOS);
+      return;
+    }
+    for (const [cible, charger] of proches) {
+      guetteur.unobserve(cible);
+      charger();
+    }
+    proches.clear();
+  };
+
+  const attentes = new WeakMap();
+  const guetteur = new IntersectionObserver((entrees) => {
+    for (const { target, isIntersecting } of entrees) {
+      if (isIntersecting) proches.set(target, attentes.get(target));
+      else proches.delete(target);
+    }
+    if (proches.size && !minuterie) minuterie = setTimeout(servir, 0);
+  }, { rootMargin: `100px 0px ${MARGE}px` });
+
+  const guetter = (cible, charger) => {
+    attentes.set(cible, charger);
+    guetteur.observe(cible);
+  };
+
+  const differerImage = (image) => {
+    if (image.complete && image.naturalWidth) return;
+    if (image.closest('.hero-slider, [sl-banner-list]')) return;
+    if (!image.getClientRects().length || image.getBoundingClientRect().top < innerHeight + DEJA_DEMANDE) return;
+    const { src, srcset } = image.attributes;
+    if (!src?.value) return;
+    const lot = { src: src.value, srcset: srcset?.value };
+    image.removeAttribute('srcset');
+    image.removeAttribute('src');
+    guetter(image, () => {
+      if (lot.srcset) image.setAttribute('srcset', lot.srcset);
+      image.setAttribute('src', lot.src);
+    });
+  };
+
+  const init = () => {
+    for (const cadre of document.querySelectorAll('iframe[data-src]')) {
+      guetter(cadre, () => { cadre.src = cadre.dataset.src; });
+    }
+    document.querySelectorAll('main img[loading="lazy"], footer img[loading="lazy"]').forEach(differerImage);
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();

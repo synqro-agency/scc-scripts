@@ -95,6 +95,7 @@
     }
 
     placerExceptions(section, lundi, dimanche);
+    section.querySelectorAll('.w-dyn-list.hide').forEach((liste) => liste.remove());
 
     const activer = (index, donnerLeFocus) => {
       pilules.forEach((pilule, i) => {
@@ -104,7 +105,11 @@
         pilule.setAttribute('tabindex', actif ? '0' : '-1');
         if (actif && donnerLeFocus) pilule.focus({ preventScroll: true });
       });
-      panneaux.forEach((panneau, i) => panneau.classList.toggle('is-visible', i === index));
+      panneaux.forEach((panneau, i) => {
+        panneau.classList.toggle('is-visible', i === index);
+        if (i === index) listePanneaux?.append(panneau);
+        else if (listePanneaux) panneau.remove();
+      });
     };
 
     listePilules?.setAttribute('role', 'tablist');

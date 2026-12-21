@@ -11,7 +11,8 @@
     const section = document.querySelector('.mall-map-section');
     if (!section) return false;
 
-    const source = section.querySelector('[data-plan-source]');
+    const reserve = section.querySelector('[data-plan-source]');
+    const source = reserve?.content ?? reserve;
     const scene = section.querySelector('.plan-scene');
     const hote = section.querySelector('.plan-svg');
     const bulle = section.querySelector('.plan-bulle');
