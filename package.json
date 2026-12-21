@@ -4,7 +4,8 @@
   "private": true,
   "description": "Scripts du template de site de centre commercial, servis par jsDelivr",
   "scripts": {
-    "build": "esbuild src/*.js --minify --charset=utf8 --target=es2020 --outdir=dist --entry-names=[name].min"
+    "build": "esbuild src/*.js --minify --charset=utf8 --target=es2020 --outdir=dist --entry-names=[name].min && npm run site",
+    "site": "cd dist && cat ../tiers/slick.min.js navbar.min.js hero.min.js bandeau.min.js news.min.js plan.min.js services.min.js horaires.min.js faq.min.js newsletter.min.js contact.min.js > site.min.js"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

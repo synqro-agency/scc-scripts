@@ -390,8 +390,12 @@
   };
 
   const init = () => {
-    for (const cadre of document.querySelectorAll('iframe[data-src]')) {
-      guetter(cadre, () => { cadre.src = cadre.dataset.src; });
+    for (const cadre of document.querySelectorAll('main iframe[loading="lazy"]')) {
+      const hote = cadre.parentElement;
+      if (hote.getBoundingClientRect().top < innerHeight + DEJA_DEMANDE) continue;
+      const suivant = cadre.nextSibling;
+      cadre.remove();
+      guetter(hote, () => hote.insertBefore(cadre, suivant));
     }
     document.querySelectorAll('main img[loading="lazy"], footer img[loading="lazy"]').forEach(differerImage);
   };
