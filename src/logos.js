@@ -95,16 +95,17 @@
   };
 
   const init = () => {
-    const piste = document.querySelector('.enseignes-track');
-    if (!piste) return;
+    const pistes = document.querySelectorAll('.enseignes-track');
+    if (!pistes.length) return;
     balayer(document);
-    new MutationObserver((mutations) => {
+    const suivi = new MutationObserver((mutations) => {
       mutations.forEach((m) => m.addedNodes.forEach((n) => {
         if (n.nodeType !== 1) return;
         if (n.matches?.('.enseignes-logo')) traiter(n);
         else balayer(n);
       }));
-    }).observe(piste.parentNode || piste, { childList: true, subtree: true });
+    });
+    pistes.forEach((piste) => suivi.observe(piste.parentNode || piste, { childList: true, subtree: true }));
   };
 
   if (document.readyState === 'loading') {
