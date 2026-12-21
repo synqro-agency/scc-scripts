@@ -2,6 +2,9 @@
   if ((window.scc ??= {}).hero) return;
   window.scc.hero = true;
 
+  const CADENCE = 6000;
+  const AVANCE = 1000;
+
   const init = () => {
     const slider = document.querySelector('.hero-slider');
     if (!slider) return;
@@ -46,9 +49,27 @@
     let courant = 0;
     let visible = true;
     let minuterie = 0;
+    const anticiperSuivant = () => {
+      const depuis = courant;
+      const rang = (courant + 1) % total;
+      const visuel = enAttente.get(rang)?.visuel;
+      charger(rang);
+      if (!visuel || reduit || visuel.complete || slider.contains(document.activeElement)) return;
+      const debut = performance.now();
+      jq.slick('slickPause');
+      const reprendre = () => setTimeout(() => {
+        if (!visible) return;
+        const avance = courant === depuis && !slider.contains(document.activeElement);
+        jq.slick('slickPlay');
+        jq.slick('getSlick').focussed = slider.contains(document.activeElement);
+        if (avance) jq.slick('slickNext');
+      }, Math.max(0, AVANCE - (performance.now() - debut)));
+      visuel.addEventListener('load', reprendre, { once: true });
+      visuel.addEventListener('error', reprendre, { once: true });
+    };
     const preparerSuivant = () => {
       clearTimeout(minuterie);
-      if (visible) minuterie = setTimeout(() => charger((courant + 1) % total), 3500);
+      if (visible) minuterie = setTimeout(anticiperSuivant, CADENCE - AVANCE);
     };
 
     jq.on('beforeChange', (_, __, ___, suivant) => {
@@ -80,7 +101,7 @@
       slidesToScroll: 1,
       speed: reduit ? 0 : 600,
       autoplay: !reduit,
-      autoplaySpeed: 6000,
+      autoplaySpeed: CADENCE,
       pauseOnHover: false,
       pauseOnFocus: true,
     });
