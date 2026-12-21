@@ -49,9 +49,14 @@
   /* La sonde attend l'evenement load et non decode() : dans un onglet en
      arriere plan, decode() peut ne jamais se resoudre et le bandeau resterait
      inchange jusqu'au retour de l'utilisateur sur l'onglet. */
-  const encreDe = (src) => {
+  const encreDe = (src, img) => {
     if (encres.has(src)) return encres.get(src);
     const promesse = new Promise((resoudre) => {
+      /* Image deja chargee avec crossorigin : lisible telle quelle, sans second telechargement. */
+      if (img.crossOrigin !== null) {
+        resoudre(mesurer(img));
+        return;
+      }
       const sonde = new Image();
       sonde.crossOrigin = 'anonymous';
       sonde.addEventListener('load', () => resoudre(mesurer(sonde)), { once: true });
@@ -84,7 +89,7 @@
     img.dataset.sccLogo = '1';
     const lancer = () => {
       const src = img.currentSrc || img.src;
-      if (src) encreDe(src).then((encre) => appliquer(img, encre));
+      if (src) encreDe(src, img).then((encre) => appliquer(img, encre));
     };
     if (img.complete && img.naturalWidth) lancer();
     else img.addEventListener('load', lancer, { once: true });
