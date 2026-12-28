@@ -52,6 +52,11 @@
     return m ? +m[1] * 60 + +m[2] : null;
   };
 
+  const lirePause = (texte) => {
+    const m = (texte ?? '').trim().match(/^(\d{1,2})[:h.](\d{2})\s*(?:-|–|à)\s*(\d{1,2})[:h.](\d{2})$/);
+    return m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : null;
+  };
+
   const hhmm = (total) => {
     const h = Math.floor(total / 60) % 24;
     return `${String(h).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
@@ -93,6 +98,26 @@
     if (texte) texte.textContent = `${libelle(lundi)} - ${libelle(dimanche)}`;
 
     pane.querySelector(`.horaires-row[data-jour="${numeroJour(aujourdhui)}"]`)?.classList.add('is-today');
+
+    const pauseDuJour = (n) => {
+      const o = enMinutes(champ(`${n}o`));
+      const f = enMinutes(champ(`${n}f`));
+      const pause = lirePause(champ(`${n}p`));
+      if (o === null || f === null || !pause) return null;
+      const [debut, fin] = pause;
+      return o < debut && debut < fin && fin < f ? { o, f, debut, fin } : null;
+    };
+
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      const jour = pauseDuJour(n);
+      const heures = pane.querySelector(`.horaires-row[data-jour="${n}"] .horaires-times`);
+      if (!jour || heures?.children.length !== 3) continue;
+      const [ouverture, separateur, fermeture] = heures.children;
+      const trait = separateur.textContent.trim() || '-';
+      ouverture.textContent = `${hhmm(jour.o)} ${trait} ${hhmm(jour.debut)}`;
+      separateur.textContent = '/';
+      fermeture.textContent = `${hhmm(jour.fin)} ${trait} ${hhmm(jour.f)}`;
+    }
 
     let exception = null;
 
@@ -136,7 +161,16 @@
         let plage = "Fermé aujourd'hui";
         let statut = "Fermé aujourd'hui";
 
-        if (o !== null && f !== null) {
+        const pause = exception ? null : pauseDuJour(numero);
+
+        if (pause) {
+          plage = `${hhmm(o)} – ${hhmm(pause.debut)} / ${hhmm(pause.fin)} – ${hhmm(f)}`;
+          if (courant < o) statut = `Fermé · ouvre à ${hhmm(o)}`;
+          else if (courant < pause.debut) statut = `Ouvert · ${hhmm(o)}–${hhmm(pause.debut)}`;
+          else if (courant < pause.fin) statut = `Fermé · rouvre à ${hhmm(pause.fin)}`;
+          else if (courant < f) statut = `Ouvert · ${hhmm(pause.fin)}–${hhmm(f)}`;
+          else statut = 'Fermé';
+        } else if (o !== null && f !== null) {
           plage = `${hhmm(o)} – ${hhmm(f)}`;
           const fin = f <= o ? f + 1440 : f;
           if (courant < o) statut = `Fermé · ouvre à ${hhmm(o)}`;
